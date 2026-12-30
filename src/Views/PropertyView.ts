@@ -1,5 +1,5 @@
 import { BasesEntry, BasesPropertyId, BooleanValue, NullValue, setIcon, Value } from 'obsidian';
-import { getPropertyKeyFromId, isWritablePropertyId } from 'Utils';
+import { getPropertyKeyFromId, isHTMLElement, isWritablePropertyId } from 'Utils';
 import Services from '../Base/Services';
 import { wrapEmbeddedBasesLinks } from './BasesLinkCompatibility';
 import { BoardOptions } from './OptionsExtractor';
@@ -298,7 +298,7 @@ function focusEditor(el: HTMLElement, editor: PropertyEditor, point?: Point): bo
 	}
 	const field = doc.activeElement;
 	if (!field || !hasFieldFocus()) return false;
-	if (!field.instanceOf(HTMLElement) || !field.isContentEditable) return true;
+	if (!isHTMLElement(field) || !field.isContentEditable) return true;
 
 	const selection = doc.getSelection();
 	if (!selection) return true;

@@ -1,13 +1,12 @@
-import { BasesViewConfig } from 'obsidian';
+import { BasesViewConfig } from 'obsidian-test-mocks/obsidian';
 import { describe, expect, it, vi } from 'vitest';
 import { EMPTY_GROUP_ID } from '../src/Views/BoardConstants';
 import { BoardOptionKeys, OptionsExtractor } from '../src/Views/OptionsExtractor';
 
-function createConfig(values: Record<string, unknown> = {}): BasesViewConfig {
-	return {
-		get: (key: string) => values[key],
-		set: vi.fn(),
-	} as unknown as BasesViewConfig;
+function createConfig(values: Record<string, unknown> = {}) {
+	const config = BasesViewConfig.create__('', 'board-view', 'Tasks');
+	for (const [key, value] of Object.entries(values)) config.set(key, value);
+	return config.asOriginalType__();
 }
 
 describe('OptionsExtractor', () => {
@@ -92,6 +91,17 @@ describe('OptionsExtractor', () => {
 		const config = createConfig({ [BoardOptionKeys.HIDE_EMPTY_PROPERTIES]: true });
 
 		expect(new OptionsExtractor(config).extract().hideEmptyProperties).toBe(true);
+	});
+
+	it('uses the property ID resolved by Bases for unprefixed options', () => {
+		const config = createConfig({ orderProperty: 'rank' });
+		const resolve = vi
+			.spyOn(config, 'getAsPropertyId')
+			.mockImplementation((key) =>
+				key === BoardOptionKeys.ORDER_PROPERTY ? 'note.rank' : null,
+			);
+		expect(new OptionsExtractor(config).extract().orderProperty).toBe('note.rank');
+		expect(resolve).toHaveBeenCalledWith(BoardOptionKeys.ORDER_PROPERTY);
 	});
 
 	it('reads the order property, unset by default', () => {

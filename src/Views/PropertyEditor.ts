@@ -1,5 +1,5 @@
 import { App, Notice, TFile } from 'obsidian';
-import { findFrontmatterKey } from 'Utils';
+import { findFrontmatterKey, isHTMLElement } from 'Utils';
 import Services from '../Base/Services';
 
 export const PROPERTY_EDITOR_CLASS = 'board-card-property-editor';
@@ -97,7 +97,7 @@ export function renderPropertyEditor(
 			// Enter and Escape end the edit, which lets the board show the new value
 			blur: () => {
 				const active = el.ownerDocument.activeElement;
-				if (active && el.contains(active) && active.instanceOf(HTMLElement)) active.blur();
+				if (active && el.contains(active) && isHTMLElement(active)) active.blur();
 				events.onBlur?.();
 			},
 			onChange: (value) => {

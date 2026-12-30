@@ -92,10 +92,6 @@ function readBoolean(value: unknown, fallback: boolean): boolean {
 	return typeof value === 'boolean' ? value : fallback;
 }
 
-function readPropertyId(value: unknown): BasesPropertyId | null {
-	return typeof value === 'string' && value.length > 0 ? (value as BasesPropertyId) : null;
-}
-
 function readCardSize(value: unknown): 'small' | 'medium' | 'large' {
 	return value === 'small' || value === 'large' || value === 'medium' ? value : 'medium';
 }
@@ -116,8 +112,8 @@ export class OptionsExtractor {
 
 	extract(): BoardOptions {
 		const options: BoardOptions = {};
-		let groupProperty = readPropertyId(this.config.get(BoardOptionKeys.GROUP_PROPERTY));
-		let subGroupProperty = readPropertyId(this.config.get(BoardOptionKeys.SUB_GROUP_PROPERTY));
+		let groupProperty = this.config.getAsPropertyId(BoardOptionKeys.GROUP_PROPERTY);
+		let subGroupProperty = this.config.getAsPropertyId(BoardOptionKeys.SUB_GROUP_PROPERTY);
 
 		// Validate group property is still eligible
 		if (groupProperty) {
@@ -143,9 +139,9 @@ export class OptionsExtractor {
 
 		options.groupProperty = groupProperty;
 		options.subGroupProperty = subGroupProperty;
-		options.imageProperty = readPropertyId(this.config.get(BoardOptionKeys.IMAGE_PROPERTY));
-		options.iconProperty = readPropertyId(this.config.get(BoardOptionKeys.ICON_PROPERTY));
-		options.idProperty = readPropertyId(this.config.get(BoardOptionKeys.ID_PROPERTY));
+		options.imageProperty = this.config.getAsPropertyId(BoardOptionKeys.IMAGE_PROPERTY);
+		options.iconProperty = this.config.getAsPropertyId(BoardOptionKeys.ICON_PROPERTY);
+		options.idProperty = this.config.getAsPropertyId(BoardOptionKeys.ID_PROPERTY);
 		options.columnOrder = readOrder(this.config, BoardOptionKeys.COLUMN_ORDER, 'groupOrder');
 		options.rowOrder = readOrder(this.config, BoardOptionKeys.ROW_ORDER, 'subGroupOrder');
 		options.groupLabels = parseLabels(
@@ -183,7 +179,7 @@ export class OptionsExtractor {
 		options.newNoteTemplate =
 			readStringArray(this.config.get(BoardOptionKeys.NEW_NOTE_TEMPLATE))[0] ?? '';
 		options.newNoteOpen = readBoolean(this.config.get(BoardOptionKeys.NEW_NOTE_OPEN), false);
-		options.orderProperty = readPropertyId(this.config.get(BoardOptionKeys.ORDER_PROPERTY));
+		options.orderProperty = this.config.getAsPropertyId(BoardOptionKeys.ORDER_PROPERTY);
 
 		options.iconMapping = parseLabels(
 			readStringArray(this.config.get(BoardOptionKeys.ICON_MAPPING)),

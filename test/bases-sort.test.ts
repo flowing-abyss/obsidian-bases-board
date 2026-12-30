@@ -44,7 +44,7 @@ describe('compareEntries', () => {
 		const values = [
 			null,
 			StringValue.create__('b').asOriginalType__(),
-			NullValue.create__().asOriginalType__(),
+			NullValue.value.asOriginalType__(),
 			StringValue.create__('a').asOriginalType__(),
 		];
 		expect(sortValues(values, 'ASC').slice(0, 2)).toEqual(['a', 'b']);
@@ -56,7 +56,7 @@ describe('compareEntries', () => {
 		expect(sortValues(booleans, 'ASC')).toEqual(['false', 'true']);
 
 		const links = ['[[z|Alpha]]', '[[a|Beta]]'].map((link) =>
-			LinkValue.create2__(app, link, 'note.md').asOriginalType5__(),
+			LinkValue.parseFromString(app, link, 'note.md')!.asOriginalType5__(),
 		);
 		expect(sortValues(links, 'ASC')).toEqual(['[[z|Alpha]]', '[[a|Beta]]']);
 	});

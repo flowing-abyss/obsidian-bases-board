@@ -236,7 +236,7 @@ describe('embedded Bases link compatibility', () => {
 		} as unknown as ObsidianApp;
 		const entry = BasesEntry.create__({}, file);
 		entry.setValue__('file.name', StringValue.create__('').asOriginalType__());
-		entry.setValue__('note.missing', NullValue.create__().asOriginalType__());
+		entry.setValue__('note.missing', NullValue.value.asOriginalType__());
 		entry.setValue__('note.blank', StringValue.create__('  ').asOriginalType__());
 		entry.setValue__('note.done', BooleanValue.create__(false).asOriginalType__());
 		entry.setValue__('note.count', NumberValue.create__(0).asOriginalType__());

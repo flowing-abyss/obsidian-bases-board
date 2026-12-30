@@ -935,8 +935,7 @@ describe('BoardView drag isolation', () => {
 		const cell = container.querySelector<HTMLElement>('.board-cell');
 		if (!cell) return;
 		const firstSortable = sortableCreate.mock.results[0]?.value as
-			| { destroy: ReturnType<typeof vi.fn> }
-			| undefined;
+			{ destroy: ReturnType<typeof vi.fn> } | undefined;
 		const options = sortableCreate.mock.calls[0]?.[1];
 		options?.onStart?.({ from: cell, item: cell } as Sortable.SortableEvent);
 

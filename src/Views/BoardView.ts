@@ -701,14 +701,10 @@ export class BoardView {
 						itemId,
 						groupPropertyId: this.data.groupPropertyId,
 						groupValue: (column ? column.rawValue : newGroupId) as
-							| string
-							| null
-							| undefined,
+							string | null | undefined,
 						subGroupPropertyId: this.data.subGroupPropertyId,
 						subGroupValue: (row ? row.rawValue : newSubGroupId) as
-							| string
-							| null
-							| undefined,
+							string | null | undefined,
 						order,
 					};
 				}

@@ -1,3 +1,8 @@
+// Before Obsidian 1.16, elements from pop-out windows need their own window's constructor.
+export function isHTMLElement(element: Element): element is HTMLElement {
+	return element instanceof (element.ownerDocument.defaultView?.HTMLElement ?? HTMLElement);
+}
+
 /**
  * Removes the BasesPropertyType prefix from a BasesPropertyId.
  * Assumes the format is "type:name" and returns "name".

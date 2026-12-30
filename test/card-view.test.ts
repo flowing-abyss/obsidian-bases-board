@@ -364,7 +364,7 @@ describe('CardView navigation', () => {
 		const menuArgument = trigger.mock.calls[0]?.[1];
 		if (!menuArgument) throw new Error('Missing file menu');
 		const menu = Menu.fromOriginalType2__(menuArgument as import('obsidian').Menu);
-		const deleteItem = menu.items__.find((item) => item.title__ === 'Delete file');
+		const deleteItem = menu.menuItems__.find((item) => item.title__ === 'Delete file');
 		expect(deleteItem?.warning__).toBe(true);
 		expect(app.vault.getFileByPath(file.path)).not.toBeNull();
 		deleteItem?.onClick__?.(new MouseEvent('click'));
@@ -379,7 +379,7 @@ describe('CardView navigation', () => {
 		Services.app = app.asOriginalType__();
 		const file = app.vault.getFileByPath('tasks/selected.md');
 		if (!file) throw new Error('Missing selected note');
-		const prompt = vi.spyOn(app.fileManager, 'promptForDeletion').mockResolvedValue();
+		const prompt = vi.spyOn(app.fileManager, 'promptForDeletion').mockResolvedValue(false);
 		const trigger = vi.spyOn(app.workspace, 'trigger');
 		const entry = BasesEntry.create__({}, file);
 		const card = new CardView({ options: {}, properties: [] }).render(entry.asOriginalType__());
@@ -388,7 +388,7 @@ describe('CardView navigation', () => {
 		const menuArgument = trigger.mock.calls[0]?.[1];
 		if (!menuArgument) throw new Error('Missing file menu');
 		const menu = Menu.fromOriginalType2__(menuArgument as import('obsidian').Menu);
-		menu.items__
+		menu.menuItems__
 			.find((item) => item.title__ === 'Delete file')
 			?.onClick__?.(new MouseEvent('click'));
 
