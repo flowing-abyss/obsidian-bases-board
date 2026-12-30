@@ -4,7 +4,6 @@ import { isWritablePropertyId } from 'Utils';
 import { BoardViewRenderer } from 'Views/BoardViewRenderer';
 import { IconPickerModal } from 'Views/IconPickerModal';
 import { BoardOptionKeys } from 'Views/OptionsExtractor';
-import { OrderMigration } from './Base/OrderMigration';
 import Services from './Base/Services';
 
 export const BASES_VIEW_ID = 'board-view';
@@ -24,7 +23,6 @@ export default class BoardViewPlugin extends Plugin {
 				Services.manualOrderWriter.onMetadataChanged(file.path, cache.frontmatter),
 			),
 		);
-		await new OrderMigration(this).start();
 
 		// Icon picker command
 		this.addCommand({

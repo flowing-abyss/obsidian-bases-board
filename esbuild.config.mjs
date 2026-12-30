@@ -27,8 +27,6 @@ const context = await esbuild.context({
 		'@codemirror/search',
 		'@codemirror/state',
 		'@codemirror/view',
-		// Bundle the Markdown parser's Lezer dependencies to support older hosts.
-		'@lezer/lr',
 		...builtinModules,
 	],
 	format: 'cjs',

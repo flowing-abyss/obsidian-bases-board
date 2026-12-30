@@ -81,13 +81,6 @@ function readGroupArray(value: unknown): string[] {
 	return readStringArray(value).map(normalizeGroupId);
 }
 
-function readOrder(config: BasesViewConfig, key: string, legacyKey: string): string[] {
-	const value = config.get(key);
-	const nativeOrder =
-		legacyKey === 'groupOrder' && 'groupBy' in config && Boolean(config.groupBy);
-	return readGroupArray(value === undefined && !nativeOrder ? config.get(legacyKey) : value);
-}
-
 function readBoolean(value: unknown, fallback: boolean): boolean {
 	return typeof value === 'boolean' ? value : fallback;
 }
@@ -142,8 +135,8 @@ export class OptionsExtractor {
 		options.imageProperty = this.config.getAsPropertyId(BoardOptionKeys.IMAGE_PROPERTY);
 		options.iconProperty = this.config.getAsPropertyId(BoardOptionKeys.ICON_PROPERTY);
 		options.idProperty = this.config.getAsPropertyId(BoardOptionKeys.ID_PROPERTY);
-		options.columnOrder = readOrder(this.config, BoardOptionKeys.COLUMN_ORDER, 'groupOrder');
-		options.rowOrder = readOrder(this.config, BoardOptionKeys.ROW_ORDER, 'subGroupOrder');
+		options.columnOrder = readGroupArray(this.config.get(BoardOptionKeys.COLUMN_ORDER));
+		options.rowOrder = readGroupArray(this.config.get(BoardOptionKeys.ROW_ORDER));
 		options.groupLabels = parseLabels(
 			readStringArray(this.config.get(BoardOptionKeys.GROUP_LABELS)),
 		);
