@@ -13,9 +13,12 @@ describe('plugin module smoke test', () => {
 		const read = vi.spyOn(app.vault, 'read');
 		const process = vi.spyOn(app.vault, 'process');
 
-		await plugin.onload();
+		const off = vi.spyOn(app.metadataCache, 'offref');
+		plugin.load();
+		await vi.waitFor(() =>
+			expect(register).toHaveBeenCalledWith(BASES_VIEW_ID, expect.any(Object)),
+		);
 		app.workspace.setLayoutReady__();
-		expect(register).toHaveBeenCalledWith(BASES_VIEW_ID, expect.any(Object));
 		const incoming = await app.vault.create('Incoming.base', 'views: []');
 		await app.vault.modify(incoming, 'views: []\n');
 		await app.vault.rename(incoming, 'Renamed.base');
@@ -23,6 +26,7 @@ describe('plugin module smoke test', () => {
 		expect(read).not.toHaveBeenCalled();
 		expect(process).not.toHaveBeenCalled();
 		plugin.unload();
+		expect(off).toHaveBeenCalledTimes(1);
 	});
 
 	it('loads the Bases renderer through the public Obsidian mock API', () => {
@@ -32,6 +36,7 @@ describe('plugin module smoke test', () => {
 
 		const renderer = new BoardViewRenderer(controller.asOriginalType2__(), parent);
 
+		renderer.load();
 		expect(parent.querySelector('.board-view .board-board-container')).not.toBeNull();
 		renderer.unload();
 		expect(parent.querySelector('.board-board-container')?.childElementCount).toBe(0);

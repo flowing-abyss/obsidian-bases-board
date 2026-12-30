@@ -4,7 +4,7 @@ Thanks for taking an interest. Issues and pull requests are both welcome.
 
 ## Getting set up
 
-Use Node 20 or 22 and install the dependencies.
+Use the latest patch of Node 22 or 24 and install the dependencies.
 
 ```bash
 npm install
@@ -25,7 +25,7 @@ npm run format:check
 npm run knip
 ```
 
-CI runs these checks on Node 20 and 22. New behavior should include a test. Commit
+CI runs these checks on Node 22 and 24. New behavior should include a test. Commit
 messages use [Conventional Commits](https://www.conventionalcommits.org).
 
 Run the plugin in a real Obsidian vault when you change card rendering, drag and drop,
