@@ -94,6 +94,24 @@ describe('renderPropertyEditor', () => {
 		el.remove();
 	});
 
+	it('ends an edit after the card moves to a different window', () => {
+		const frame = document.body.createEl('iframe');
+		try {
+			const el = createDiv();
+			renderPropertyEditor(el, file, 'category');
+			const doc = frame.contentDocument!;
+			doc.body.appendChild(el);
+			const input = el.querySelector('input')!;
+			input.focus();
+			expect(doc.activeElement).toBe(input);
+
+			rendered?.ctx.blur();
+			expect(doc.activeElement).not.toBe(input);
+		} finally {
+			frame.remove();
+		}
+	});
+
 	it('reports a failed write and lets the same value be saved again', async () => {
 		updateFrontmatter.mockRejectedValueOnce(new Error('Malformed YAML'));
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);

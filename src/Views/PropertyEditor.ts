@@ -1,5 +1,5 @@
 import { App, Notice, TFile } from 'obsidian';
-import { findFrontmatterKey, isHTMLElement } from 'Utils';
+import { findFrontmatterKey } from 'Utils';
 import Services from '../Base/Services';
 
 export const PROPERTY_EDITOR_CLASS = 'board-card-property-editor';
@@ -52,6 +52,11 @@ const LIST_WIDGET_TYPES = new Set(['aliases', 'multitext', 'tags']);
 
 let reportedFailure = false;
 
+// An editor moved to another window may keep its original DOM constructor.
+function canBlur(element: Element): element is Element & { blur(): void } {
+	return 'blur' in element && typeof element.blur === 'function';
+}
+
 /** Whether this Obsidian version exposes the property editors */
 export function canRenderPropertyEditors(): boolean {
 	return getTypeManager() !== null;
@@ -97,7 +102,7 @@ export function renderPropertyEditor(
 			// Enter and Escape end the edit, which lets the board show the new value
 			blur: () => {
 				const active = el.ownerDocument.activeElement;
-				if (active && el.contains(active) && isHTMLElement(active)) active.blur();
+				if (active && el.contains(active) && canBlur(active)) active.blur();
 				events.onBlur?.();
 			},
 			onChange: (value) => {
