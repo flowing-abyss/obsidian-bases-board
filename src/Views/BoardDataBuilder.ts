@@ -17,6 +17,11 @@ interface DropSort {
 	resort: boolean; // whether ranks must be recomputed from `keys`
 }
 
+// Group names come from notes and may be keys such as "constructor" or "__proto__".
+function groupRecord<T>(): Record<string, T> {
+	return Object.create(null) as Record<string, T>;
+}
+
 export class BoardViewDataBuilder {
 	constructor(
 		private data: BasesQueryResult,
@@ -24,7 +29,6 @@ export class BoardViewDataBuilder {
 	) {}
 
 	build(options: BoardOptions): BoardViewData {
-		const items: Record<string, Record<string, BoardItem[]>> = {};
 		const columns: BoardColumn[] = [];
 		const rows: BoardRow[] = [];
 		const groupPropertyId = options.groupProperty;
@@ -33,10 +37,14 @@ export class BoardViewDataBuilder {
 		const hiddenSubGroups = new Set(options.hiddenSubGroups || []);
 		const entries = this.data?.data || [];
 		if (!groupPropertyId) hiddenGroups.delete(EMPTY_GROUP_ID);
-		const groupValues = this.collectPropertyValues(entries, groupPropertyId);
-		const subGroupValues = subGroupPropertyId
-			? this.collectPropertyValues(entries, subGroupPropertyId)
-			: new Map<string, unknown>();
+		const dropSort = this.getDropSort(groupPropertyId, subGroupPropertyId);
+		const { groupValues, subGroupValues, items } = this.collectItems(
+			this.getRankedEntries(entries, dropSort),
+			groupPropertyId,
+			subGroupPropertyId,
+			hiddenGroups,
+			hiddenSubGroups,
+		);
 
 		this.addEmptyValues(
 			groupValues,
@@ -54,15 +62,6 @@ export class BoardViewDataBuilder {
 		}
 		this.createColumns(groupValues, hiddenGroups, options, columns, items);
 		this.createRows(subGroupValues, hiddenSubGroups, options, rows);
-		const dropSort = this.getDropSort(groupPropertyId, subGroupPropertyId);
-		this.populateItems(
-			this.getRankedEntries(entries, dropSort),
-			groupPropertyId,
-			subGroupPropertyId,
-			hiddenGroups,
-			hiddenSubGroups,
-			items,
-		);
 		this.calculateCounts(columns, rows, items);
 		const cardProperties = this.config.getOrder();
 
@@ -106,9 +105,12 @@ export class BoardViewDataBuilder {
 	}
 
 	// Pairs entries with their rank in the order that places a dropped card
-	private getRankedEntries(entries: BasesEntry[], dropSort: DropSort): [number, BasesEntry][] {
+	private getRankedEntries(
+		entries: BasesEntry[],
+		dropSort: DropSort,
+	): Iterable<[number, BasesEntry]> {
+		if (!dropSort.resort) return entries.entries();
 		const ranked = [...entries.entries()];
-		if (!dropSort.resort) return ranked;
 		const order = [...ranked]
 			.sort(([i, a], [j, b]) => compareEntries(a, b, dropSort.keys) || i - j)
 			.map(([index]) => index);
@@ -136,34 +138,21 @@ export class BoardViewDataBuilder {
 		return primary.direction === 'DESC' ? 'first' : 'last';
 	}
 
-	private collectPropertyValues(
-		entries: BasesEntry[],
-		propertyId: BasesPropertyId | null | undefined,
-	): Map<string, unknown> {
-		const values = new Map<string, unknown>();
-		for (const entry of entries) {
-			const { id, rawValue } = this.getEntryGroupValue(entry, propertyId);
-			if (!values.has(id)) {
-				values.set(id, rawValue);
-			}
-		}
-		return values;
-	}
-
-	private getEntryGroupValue(
+	// Only the first card in each group supplies the raw value for drops and new notes.
+	private collectGroupValue(
 		entry: BasesEntry,
 		propertyId: BasesPropertyId | null | undefined,
-	): { id: string; rawValue: unknown } {
-		if (!propertyId) {
-			return { id: EMPTY_GROUP_ID, rawValue: null };
-		}
+		values: Map<string, unknown>,
+	): string {
+		if (!propertyId) return EMPTY_GROUP_ID;
 		const value = entry.getValue(propertyId);
 		if (!value?.isTruthy()) {
-			return { id: EMPTY_GROUP_ID, rawValue: null };
+			if (!values.has(EMPTY_GROUP_ID)) values.set(EMPTY_GROUP_ID, null);
+			return EMPTY_GROUP_ID;
 		}
 		const id = value.toString();
-		const rawValue = this.getRawNoteValue(entry, propertyId) ?? id;
-		return { id, rawValue };
+		if (!values.has(id)) values.set(id, this.getRawNoteValue(entry, propertyId) ?? id);
+		return id;
 	}
 
 	private getRawNoteValue(entry: BasesEntry, propertyId: BasesPropertyId): unknown {
@@ -178,15 +167,13 @@ export class BoardViewDataBuilder {
 		hideEmpty: boolean | undefined,
 		order: string[] | undefined,
 	): void {
-		if (!propertyId) {
-			if (!values.has(EMPTY_GROUP_ID)) values.set(EMPTY_GROUP_ID, null);
-			return;
-		}
-		if (hideEmpty) return;
+		if (propertyId && hideEmpty) return;
+		// Dropping into the empty group must clear the property, even for an ordered group.
+		values.set(EMPTY_GROUP_ID, null);
+		if (!propertyId) return;
 		for (const value of order ?? []) {
 			if (!values.has(value)) values.set(value, value);
 		}
-		if (!values.has(EMPTY_GROUP_ID)) values.set(EMPTY_GROUP_ID, null);
 	}
 
 	private createColumns(
@@ -206,7 +193,7 @@ export class BoardViewDataBuilder {
 					rawValue: values.get(key),
 					count: 0,
 				});
-				items[key] = {};
+				items[key] ??= groupRecord<BoardItem[]>();
 			}
 		}
 	}
@@ -231,23 +218,25 @@ export class BoardViewDataBuilder {
 		}
 	}
 
-	private populateItems(
-		entries: [number, BasesEntry][],
+	private collectItems(
+		entries: Iterable<[number, BasesEntry]>,
 		groupPropertyId: BasesPropertyId | null | undefined,
 		subGroupPropertyId: BasesPropertyId | null | undefined,
 		hiddenGroups: Set<string>,
 		hiddenSubGroups: Set<string>,
-		items: Record<string, Record<string, BoardItem[]>>,
-	): void {
+	) {
+		const items = groupRecord<Record<string, BoardItem[]>>();
+		const groupValues = new Map<string, unknown>();
+		const subGroupValues = new Map<string, unknown>();
 		for (const [rank, entry] of entries) {
-			const groupId = this.getEntryGroupValue(entry, groupPropertyId).id;
+			// A hidden column can still contribute a visible row, and vice versa.
+			const groupId = this.collectGroupValue(entry, groupPropertyId, groupValues);
 			const subGroupId = subGroupPropertyId
-				? this.getEntryGroupValue(entry, subGroupPropertyId).id
+				? this.collectGroupValue(entry, subGroupPropertyId, subGroupValues)
 				: 'default';
 			if (hiddenGroups.has(groupId)) continue;
 			if (subGroupPropertyId && hiddenSubGroups.has(subGroupId)) continue;
-			items[groupId] ??= {};
-			const groupItems = items[groupId];
+			const groupItems = (items[groupId] ??= groupRecord<BoardItem[]>());
 			groupItems[subGroupId] ??= [];
 			groupItems[subGroupId].push({
 				id: entry.file.path,
@@ -257,6 +246,7 @@ export class BoardViewDataBuilder {
 				data: entry,
 			});
 		}
+		return { groupValues, subGroupValues, items };
 	}
 
 	private calculateCounts(

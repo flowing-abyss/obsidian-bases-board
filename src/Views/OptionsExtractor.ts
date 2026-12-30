@@ -90,7 +90,7 @@ function readCardSize(value: unknown): 'small' | 'medium' | 'large' {
 }
 
 function parseLabels(entries: string[]): Record<string, string> {
-	const result: Record<string, string> = {};
+	const result = Object.create(null) as Record<string, string>;
 	for (const entry of entries) {
 		const sep = entry.indexOf('=');
 		if (sep > 0) {

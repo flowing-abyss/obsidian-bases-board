@@ -6,6 +6,41 @@ import { EMPTY_GROUP_ID } from '../src/Views/BoardConstants';
 import { BoardViewDataBuilder } from '../src/Views/BoardDataBuilder';
 
 describe('BoardViewDataBuilder empty states', () => {
+	it('reads each axis once per card and only looks up raw values for distinct groups', () => {
+		const app = App.createConfigured__({ files: { 'a.md': '', 'b.md': '', 'c.md': '' } });
+		Services.app = app.asOriginalType__();
+		Services.settings = { columnColors: {} };
+		const entries = ['a.md', 'b.md', 'c.md'].map((path) => {
+			const entry = BasesEntry.create__({}, app.vault.getFileByPath(path)!);
+			const status = path === 'c.md' ? 'Hidden' : 'constructor';
+			const owner = path === 'c.md' ? 'Alice' : '__proto__';
+			entry.setValue__('note.status', StringValue.create__(status).asOriginalType__());
+			entry.setValue__('note.owner', StringValue.create__(owner).asOriginalType__());
+			return entry.asOriginalType__();
+		});
+		const reads = entries.map((entry) => vi.spyOn(entry, 'getValue'));
+		const lookup = vi.spyOn(app.metadataCache, 'getFileCache');
+		const board = new BoardViewDataBuilder(
+			{ data: entries } as unknown as BasesQueryResult,
+			{ getOrder: () => [], getSort: () => [] } as unknown as BasesViewConfig,
+		).build({
+			groupProperty: 'note.status',
+			subGroupProperty: 'note.owner',
+			hiddenGroups: ['Hidden'],
+			hideEmptyGroups: true,
+			hideEmptySubGroups: true,
+		});
+
+		for (const read of reads) expect(read).toHaveBeenCalledTimes(2);
+		expect(lookup).toHaveBeenCalledTimes(4);
+		expect(board.items['constructor']?.['__proto__']?.map((item) => item.id)).toEqual([
+			'a.md',
+			'b.md',
+		]);
+		expect(board.columns).toEqual([expect.objectContaining({ id: 'constructor', count: 2 })]);
+		expect(board.rows).toContainEqual(expect.objectContaining({ id: 'Alice', count: 0 }));
+	});
+
 	it('keeps both axis orders, empty groups and newly discovered values', () => {
 		const app = App.createConfigured__({ files: { 'task.md': '' } });
 		Services.app = app.asOriginalType__();
@@ -34,6 +69,8 @@ describe('BoardViewDataBuilder empty states', () => {
 			EMPTY_GROUP_ID,
 			'New owner',
 		]);
+		expect(board.columns.find((column) => column.id === EMPTY_GROUP_ID)?.rawValue).toBeNull();
+		expect(board.rows.find((row) => row.id === EMPTY_GROUP_ID)?.rawValue).toBeNull();
 		expect(board.items['New status']?.['New owner']).toHaveLength(1);
 	});
 

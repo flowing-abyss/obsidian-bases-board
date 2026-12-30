@@ -31,6 +31,19 @@ describe('OptionsExtractor', () => {
 		expect(get).not.toHaveBeenCalledWith('subGroupOrder');
 	});
 
+	it('treats object property names as ordinary labels and icons', () => {
+		const options = new OptionsExtractor(
+			createConfig({
+				subGroupLabels: ['__proto__=Team'],
+				iconMapping: ['constructor=hammer'],
+			}),
+		).extract();
+		expect(options.groupLabels?.['constructor']).toBeUndefined();
+		expect(options.groupLabels?.['__proto__']).toBeUndefined();
+		expect(options.subGroupLabels?.['__proto__']).toBe('Team');
+		expect(options.iconMapping?.['constructor']).toBe('hammer');
+	});
+
 	it('preserves explicit false values for options that default to true', () => {
 		const config = createConfig({
 			[BoardOptionKeys.COLOR_HEADERS]: false,
